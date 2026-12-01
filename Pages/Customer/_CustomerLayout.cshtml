@@ -1,12 +1,18 @@
+
 @using FreshGo.Models
 @inject FreshGoContext _context
 @{
-    // Đếm số mặt hàng trong giỏ của khach1 (ID = 4)
     int cartBadge = 0;
     if (_context.GioHangs != null)
     {
         cartBadge = _context.GioHangs.Where(g => g.IdKhachHang == 4).Count();
     }
+
+    var path = (Context.Request.Path.Value ?? "").ToLower();
+    bool isHoSo = path.Contains("/taikhoan/hoso");
+    bool isDoiMatKhau = path.Contains("/taikhoan/doimatkhau");
+    bool isDonMua = path.Contains("/donhang/lichsumuahang");
+    bool isAccountSection = isHoSo || isDoiMatKhau || isDonMua;
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -16,10 +22,21 @@
     <title>@ViewData["Title"] - FreshGo</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="~/css/customer.css" rel="stylesheet" asp-append-version="true" />
     <style>
         .cus-navbar { background-color: #059669; padding: 10px 0; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-        body { background-color: #eff2f1; padding-top: 70px; }
+        body { background-color: #eff2f1; padding-top: 70px; font-family: system-ui, -apple-system, sans-serif; }
         .hover-opacity:hover { opacity: 0.8; }
+        .acc-sidebar-link { color: #1e293b; font-weight: 600; font-size: 14px; border: none; transition: all 0.15s; }
+        .acc-sidebar-link:hover { background-color: #f1f5f9; color: #059669; }
+        .acc-sidebar-link.active { background-color: #198754 !important; border-color: #198754 !important; color: #fff !important; }
+        .card { border-radius: 16px !important; }
+        .card-header { border-top-left-radius: 16px !important; border-top-right-radius: 16px !important; }
+        .form-control:focus { border-color: #198754 !important; box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.15) !important; }
+        .nav-underline .nav-link { border-bottom: 3px solid transparent; padding-bottom: 10px; font-size: 14px; }
+        .nav-underline .nav-link.active { border-bottom-color: #198754 !important; color: #198754 !important; }
+        .om-card { border: 1px solid #e2e8f0 !important; transition: box-shadow 0.15s; }
+        .om-card:hover { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05); }
     </style>
 </head>
 <body>
@@ -44,12 +61,11 @@
                 </ul>
 
                 <div class="d-flex align-items-center gap-4 mt-3 mt-lg-0">
-                    <a href="/customer/DonHang/LichSuMuaHang" class="text-white text-decoration-none d-flex align-items-center gap-2 hover-opacity">
+                    <a asp-page="/Customer/DonHang/LichSuMuaHang" class="text-white text-decoration-none d-flex align-items-center gap-2 hover-opacity">
                         <i class="bi bi-receipt fs-5"></i>
                         <span class="fw-medium d-none d-md-inline">Đơn hàng</span>
                     </a>
                     
-                    <!-- NÚT GIỎ HÀNG CÓ BIẾN ĐẾM cartBadge -->
                     <a asp-page="/Customer/GioHang/Cart" class="text-white text-decoration-none d-flex align-items-center gap-2 hover-opacity position-relative">
                         <i class="bi bi-cart3 fs-5"></i>
                         <span class="fw-medium d-none d-md-inline">Giỏ hàng</span>
@@ -58,7 +74,6 @@
                         </span>
                     </a>
 
-                    <!-- MENU TÀI KHOẢN ĐÃ ĐƯỢC KHÔI PHỤC -->
                     <div class="dropdown">
                         <a href="#" class="text-white text-decoration-none d-flex align-items-center gap-2 hover-opacity dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" style="cursor: pointer;">
                             <div class="bg-light text-success rounded-circle d-flex align-items-center justify-content-center fw-bold shadow-sm" style="width: 36px; height: 36px; font-size: 0.9rem;">
@@ -68,13 +83,23 @@
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-3 rounded-3">
                             <li>
-                                <a class="dropdown-item py-2 fw-medium" href="/customer/TaiKhoan/HoSo">
+                                <a class="dropdown-item py-2 fw-medium" asp-page="/Customer/TaiKhoan/HoSo">
                                     <i class="bi bi-person-circle me-2 text-success"></i> Hồ sơ của tôi
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item py-2 fw-medium" asp-page="/Customer/TaiKhoan/DoiMatKhau">
+                                    <i class="bi bi-shield-lock me-2 text-success"></i> Đổi mật khẩu
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item py-2 fw-medium" asp-page="/Customer/DonHang/LichSuMuaHang">
+                                    <i class="bi bi-receipt me-2 text-success"></i> Đơn mua của tôi
                                 </a>
                             </li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
-                                <a class="dropdown-item py-2 fw-medium text-danger" href="#">
+                                <a class="dropdown-item py-2 fw-medium text-danger" asp-page="/Index">
                                     <i class="bi bi-box-arrow-right me-2"></i> Đăng xuất
                                 </a>
                             </li>
@@ -85,9 +110,48 @@
         </div>
     </nav>
 
-    <div>
-        @RenderBody()
-    </div>
+    @if (isAccountSection)
+    {
+        <div class="container py-5 mt-2">
+            <div class="row g-4">
+                <div class="col-lg-3">
+                    <div class="d-flex align-items-center gap-3 mb-4 px-2">
+                        <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-4 shadow-sm" style="width: 50px; height: 50px;">
+                            TK
+                        </div>
+                        <div>
+                            <h6 class="fw-bold mb-0 text-dark">Khách Trần B</h6>
+                            <a asp-page="/Customer/TaiKhoan/HoSo" class="text-muted small text-decoration-none">
+                                <i class="bi bi-pencil-square"></i> Sửa hồ sơ
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <div class="list-group border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+                        <a asp-page="/Customer/TaiKhoan/HoSo" class="list-group-item list-group-item-action py-3 acc-sidebar-link @(isHoSo ? "active" : "")">
+                            <i class="bi bi-person-circle me-2"></i> Hồ sơ của tôi
+                        </a>
+                        <a asp-page="/Customer/TaiKhoan/DoiMatKhau" class="list-group-item list-group-item-action py-3 acc-sidebar-link @(isDoiMatKhau ? "active" : "")">
+                            <i class="bi bi-shield-lock me-2"></i> Đổi mật khẩu
+                        </a>
+                        <a asp-page="/Customer/DonHang/LichSuMuaHang" class="list-group-item list-group-item-action py-3 acc-sidebar-link @(isDonMua ? "active" : "")">
+                            <i class="bi bi-receipt me-2"></i> Đơn mua của tôi
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-lg-9">
+                    @RenderBody()
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div>
+            @RenderBody()
+        </div>
+    }
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
