@@ -1,0 +1,51 @@
+@page
+@model FreshGo.Pages.Customer.TaiKhoan.DangNhapModel
+@{
+    ViewData["Title"] = "Đăng nhập Khách hàng";
+    Layout = "/Pages/Customer/_CustomerLayout.cshtml";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <div class="text-center mb-4">
+                    <h4 class="fw-bold text-success mb-1">Đăng nhập FreshGo</h4>
+                    <p class="text-muted small mb-0">Đăng nhập để đặt hàng và theo dõi đơn mua của bạn</p>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.LoiDangNhap))
+                {
+                    <div class="alert alert-danger py-2 small rounded-3">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> @Model.LoiDangNhap
+                    </div>
+                }
+
+                <form method="post">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Tên đăng nhập hoặc SĐT</label>
+                        <input type="text" asp-for="TaiKhoan" id="inpUser" class="form-control rounded-3" placeholder="Nhap khach1" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Mật khẩu</label>
+                        <input type="password" asp-for="MatKhau" id="inpPass" class="form-control rounded-3" placeholder="Nhap 123456" />
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 rounded-pill py-2 fw-bold mb-2">
+                        ĐĂNG NHẬP
+                    </button>
+                    <button type="button" onclick="fillDemo()" class="btn btn-outline-success w-100 rounded-pill py-2 small fw-semibold">
+                        Điền nhanh tài khoản Demo (khach1)
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function fillDemo() {
+        document.getElementById('inpUser').value = 'khach1';
+        document.getElementById('inpPass').value = '123456';
+    }
+</script>

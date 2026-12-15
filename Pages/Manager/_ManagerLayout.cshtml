@@ -92,16 +92,19 @@
             </a>
         </nav>
 
-        <div class="p-4 border-t border-emerald-50">
-            <div class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-emerald-50/50 transition-colors cursor-pointer group">
-                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-white flex items-center justify-center font-bold shadow-md group-hover:scale-105 transition-transform">
+        <div class="p-4 border-t border-emerald-50 relative group">
+            <a href="/" onclick="return confirm('Bạn muốn đăng xuất khỏi tài khoản Quản lý cửa hàng?');" title="Bấm để đăng xuất" class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-rose-50 transition-colors cursor-pointer text-decoration-none">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-white flex items-center justify-center font-bold shrink-0">
                     QN
                 </div>
                 <div class="flex-1 overflow-hidden">
                     <div class="text-sm font-bold text-slate-800 truncate">Quỳnh Như</div>
                     <div class="text-xs text-emerald-600 truncate font-medium">Quản lý cửa hàng</div>
                 </div>
-            </div>
+                <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                </svg>
+            </a>
         </div>
     </aside>
 

@@ -25,6 +25,8 @@ namespace FreshGo.Pages.Customer.DonHang
         public LichSuMuaHangModel(IConfiguration config)
         {
             _customerConnStr = config.GetConnectionString("CustomerConnection")
+                ?? config.GetConnectionString("FreshGoContext")
+                ?? config.GetConnectionString("DefaultConnection")
                 ?? @"Server=localhost\SQLEXPRESS;Database=FreshGoCustomerDB;Trusted_Connection=True;TrustServerCertificate=True;";
         }
 
@@ -61,7 +63,6 @@ namespace FreshGo.Pages.Customer.DonHang
 
             if (orderTable == null) return;
 
-            // Đọc chi tiết sản phẩm + tính tổng tiền từng đơn
             var detailMap = new Dictionary<int, List<(string Ten, string Anh, int Qty, string Dvt, decimal ThanhTien)>>();
             if (detailTable != null && prodTable != null)
             {
@@ -69,11 +70,11 @@ namespace FreshGo.Pages.Customer.DonHang
                 var pCols = await GetColumnsAsync(conn, prodTable);
 
                 string fkOrder = dCols.Values.FirstOrDefault(c => c.Contains("DonHang", StringComparison.OrdinalIgnoreCase)) ?? "ID_DonHang";
-                string fkProd = dCols.Values.FirstOrDefault(c => c.Contains("SanPham", StringComparison.OrdinalIgnoreCase)) ?? "ID_SanPham";
+                string fkProd = dCols.Values.FirstOrDefault(c => c.Contains("SanPham", StringComparison.OrdinalIgnoreCase) || c.Contains("ThucPham", StringComparison.OrdinalIgnoreCase)) ?? "ID_SanPham";
                 string dQty = dCols.Values.FirstOrDefault(c => c.Contains("SoLuong", StringComparison.OrdinalIgnoreCase)) ?? "SoLuong";
                 string dPrice = dCols.Values.FirstOrDefault(c => c.Contains("Gia", StringComparison.OrdinalIgnoreCase)) ?? "";
 
-                string pPk = pCols.Values.First();
+                string pPk = pCols.Values.FirstOrDefault(c => c.Equals("Id", StringComparison.OrdinalIgnoreCase) || c.Contains("SanPham", StringComparison.OrdinalIgnoreCase) || c.Contains("ThucPham", StringComparison.OrdinalIgnoreCase)) ?? pCols.Values.First();
                 string pName = pCols.Values.FirstOrDefault(c => c.Contains("Ten", StringComparison.OrdinalIgnoreCase)) ?? "TenSanPham";
                 string pPrice = pCols.Values.FirstOrDefault(c => c.Contains("Gia", StringComparison.OrdinalIgnoreCase)) ?? "GiaBan";
                 string pImg = pCols.TryGetValue("hinhanh", out var imgActual) ? $"ISNULL(p.[{imgActual}], '')" : "''";
@@ -103,11 +104,12 @@ namespace FreshGo.Pages.Customer.DonHang
                 for (int i = 0; i < rO.FieldCount; i++)
                     row[rO.GetName(i)] = rO.IsDBNull(i) ? null! : rO.GetValue(i);
 
-                int id = Convert.ToInt32(GetVal(row, "ID_DonHang", "Id", "MaDonHang") ?? 0);
-                string maDon = GetVal(row, "MaDon", "MaDonCode")?.ToString() ?? $"KH{id:D3}";
+                int id = Convert.ToInt32(GetVal(row, "ID_DonHang", "IdDonHang", "Id", "MaDonHang") ?? rO.GetValue(0));
+                string? rawMaDon = GetVal(row, "MaDon", "MaDonCode")?.ToString();
+                string maDon = !string.IsNullOrWhiteSpace(rawMaDon) ? rawMaDon : $"KH{id:D3}";
                 string st = GetVal(row, "TrangThai", "TrangThaiDon")?.ToString() ?? "Chờ duyệt";
+                if (st.Equals("Chờ xử lý", StringComparison.OrdinalIgnoreCase)) st = "Chờ duyệt";
 
-                // Dò mọi biến thể tên cột tổng tiền trong DonHang
                 decimal tong = 0m;
                 foreach (var kv in row)
                 {

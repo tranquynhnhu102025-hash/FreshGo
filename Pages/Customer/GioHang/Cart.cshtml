@@ -1,3 +1,4 @@
+
 @page
 @model FreshGo.Pages.Customer.GioHang.CartModel
 @{
@@ -16,57 +17,61 @@
             <div class="card border-0 shadow-sm rounded-4">
                 <div class="card-body p-0">
                     <div class="d-none d-md-flex row align-items-center bg-light fw-bold text-muted p-3 border-bottom m-0 rounded-top-4">
-                        <div class="col-6">Sản phẩm</div>
+                        <div class="col-5">Sản phẩm</div>
                         <div class="col-2 text-center">Đơn giá</div>
                         <div class="col-2 text-center">Số lượng</div>
                         <div class="col-2 text-end">Thành tiền</div>
+                        <div class="col-1 text-center">Xóa</div>
                     </div>
 
                     @if (Model.Items != null && Model.Items.Any())
                     {
                         foreach (var item in Model.Items)
                         {
-                            var sp = item.IdSanPhamNavigation; 
+                            var sp = item.IdSanPhamNavigation;
                             var thanhTienItem = (sp?.GiaBan ?? 0) * (item.SoLuong ?? 0);
 
                             <div class="row align-items-center p-3 border-bottom m-0 position-relative">
-                                <div class="col-12 col-md-6 d-flex align-items-center gap-3 mb-3 mb-md-0">
-                                    
-                                    <!-- NÚT XÓA (MOBILE) SỬ DỤNG @sp.Id -->
+                                <div class="col-12 col-md-5 d-flex align-items-center gap-3 mb-3 mb-md-0">
                                     <form method="post" asp-page-handler="Delete" asp-route-sanPhamId="@sp.Id" class="position-absolute top-0 end-0 m-3 d-md-none">
-                                        <button type="submit" class="btn btn-sm text-danger border-0 p-0" onclick="return confirm('Bạn có chắc muốn bỏ sản phẩm này khỏi giỏ?');">
-                                            <i class="bi bi-trash fs-5"></i>
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle" onclick="return confirm('Bạn có chắc muốn bỏ sản phẩm này khỏi giỏ?');">
+                                            <i class="bi bi-trash fs-6"></i>
                                         </button>
                                     </form>
-                                    
-                                    <img src="@(string.IsNullOrEmpty(sp?.HinhAnh) ? "https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?w=150" : sp.HinhAnh)" 
-                                         class="rounded-3 object-fit-cover shadow-sm" style="width: 80px; height: 80px;" alt="@sp?.TenSanPham">
-                                    
+
+                                    <img src="@(string.IsNullOrEmpty(sp?.HinhAnh) ? "https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?w=150" : sp.HinhAnh)"
+                                         class="rounded-3 object-fit-cover shadow-sm" style="width: 75px; height: 75px;" alt="@sp?.TenSanPham">
+
                                     <div>
                                         <h6 class="fw-bold mb-1 text-dark">@sp?.TenSanPham</h6>
                                         <span class="badge bg-light text-success border border-success border-opacity-25 small">ĐVT: Kg</span>
                                     </div>
                                 </div>
-                                
+
                                 <div class="col-4 col-md-2 text-md-center fw-semibold text-dark">
                                     @string.Format("{0:N0}", sp?.GiaBan)đ
                                 </div>
-                                
-                                <div class="col-4 col-md-2 text-center">
-                                    <span class="fw-bold fs-5 text-dark bg-light px-3 py-1 rounded-3 border border-success border-opacity-25">
-                                        @(item.SoLuong ?? 0) Kg
-                                    </span>
+
+                                <div class="col-4 col-md-2 d-flex justify-content-center">
+                                    <div class="input-group input-group-sm" style="width: 110px;">
+                                        <form method="post" asp-page-handler="UpdateQty" asp-route-sanPhamId="@sp.Id" asp-route-delta="-1" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-success fw-bold px-2">-</button>
+                                        </form>
+                                        <span class="form-control text-center fw-bold bg-light px-1">@(item.SoLuong ?? 0)</span>
+                                        <form method="post" asp-page-handler="UpdateQty" asp-route-sanPhamId="@sp.Id" asp-route-delta="1" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-success fw-bold px-2">+</button>
+                                        </form>
+                                    </div>
                                 </div>
-                                
+
                                 <div class="col-4 col-md-2 text-end fw-bold text-success fs-6">
                                     @string.Format("{0:N0}", thanhTienItem)đ
                                 </div>
-                                
-                                <!-- NÚT XÓA (DESKTOP) SỬ DỤNG @sp.Id -->
-                                <div class="position-absolute end-0 top-50 translate-middle-y d-none d-md-block" style="width: auto; right: -40px !important;">
+
+                                <div class="col-md-1 text-center d-none d-md-block">
                                     <form method="post" asp-page-handler="Delete" asp-route-sanPhamId="@sp.Id">
-                                        <button type="submit" class="btn btn-light text-danger rounded-circle shadow-sm" style="width: 35px; height: 35px;" onclick="return confirm('Bạn có chắc muốn bỏ sản phẩm này khỏi giỏ?');">
-                                            <i class="bi bi-trash"></i>
+                                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-circle shadow-sm d-inline-flex align-items-center justify-content-center" style="width: 38px; height: 38px;" title="Xóa sản phẩm" onclick="return confirm('Bạn có chắc muốn bỏ sản phẩm này khỏi giỏ?');">
+                                            <i class="bi bi-trash fs-6"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -90,32 +95,39 @@
         <div class="col-lg-4">
             <div class="card border-0 shadow-sm rounded-4 p-4 sticky-top" style="top: 100px;">
                 <h5 class="fw-bold mb-4 border-bottom pb-3">Tóm tắt đơn hàng</h5>
-                
+
                 <div class="d-flex justify-content-between mb-2">
                     <span class="text-muted">Tạm tính:</span>
                     <span class="fw-semibold text-dark">@string.Format("{0:N0}", Model.Total)đ</span>
                 </div>
                 <div class="d-flex justify-content-between mb-3">
                     <span class="text-muted">Phí giao hàng:</span>
-                    <span class="fw-semibold text-dark">Miễn phí</span>
+                    <span class="fw-semibold @(Model.ShippingFee == 0 ? "text-success" : "text-dark")">
+                        @(Model.ShippingFee == 0 ? "Miễn phí" : string.Format("{0:N0}đ", Model.ShippingFee))
+                    </span>
                 </div>
-                
+                @if (Model.Total > 0 && Model.Total < 200000)
+                {
+                    <div class="small text-muted mb-3 bg-light p-2 rounded-3">
+                        <i class="bi bi-info-circle text-success me-1"></i> Mua thêm <strong>@string.Format("{0:N0}", 200000 - Model.Total)đ</strong> để được miễn phí giao hàng!
+                    </div>
+                }
+
                 <div class="border-top pt-3 mb-4">
                     <div class="d-flex justify-content-between align-items-center">
                         <span class="fw-bold text-dark fs-5">Tổng tiền:</span>
-                        <span class="fw-black text-success fs-3">@string.Format("{0:N0}", Model.Total)đ</span>
+                        <span class="fw-black text-success fs-3">@string.Format("{0:N0}", Model.GrandTotal)đ</span>
                     </div>
                 </div>
 
                 <a asp-page="/Customer/GioHang/ThanhToan" class="btn btn-success w-100 rounded-pill py-3 fw-bold fs-5">
-    TIẾN HÀNH ĐẶT HÀNG →
-</a>
+                    TIẾN HÀNH ĐẶT HÀNG →
+                </a>
             </div>
         </div>
     </div>
 </div>
 
-<!-- SCRIPT BẮT VÀ HIỂN THỊ THÔNG BÁO TỪ BACKEND -->
 @if (TempData["ThongBao"] != null)
 {
     <script>

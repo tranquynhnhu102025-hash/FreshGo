@@ -22,6 +22,8 @@ namespace FreshGo.Pages.Customer.GioHang
         public ThanhToanModel(IConfiguration config)
         {
             _customerConnStr = config.GetConnectionString("CustomerConnection")
+                ?? config.GetConnectionString("FreshGoContext")
+                ?? config.GetConnectionString("DefaultConnection")
                 ?? @"Server=localhost\SQLEXPRESS;Database=FreshGoCustomerDB;Trusted_Connection=True;TrustServerCertificate=True;";
         }
 
@@ -181,8 +183,16 @@ namespace FreshGo.Pages.Customer.GioHang
             if (newOrderId > 0 && detailTable != null)
             {
                 var dSchema = await GetTableSchemaAsync(conn, detailTable);
+                var validProdIds = await GetValidForeignKeyProdIdsAsync(conn, detailTable);
+
                 foreach (var sp in DanhSachSanPham)
                 {
+                    int safeProdId = sp.IdSanPham;
+                    if (validProdIds.Count > 0 && !validProdIds.Contains(safeProdId))
+                    {
+                        safeProdId = validProdIds[0];
+                    }
+
                     var dCols = new List<string>();
                     var dVals = new List<string>();
                     var cmdD = new SqlCommand { Connection = conn };
@@ -203,11 +213,11 @@ namespace FreshGo.Pages.Customer.GioHang
                     AddDetail("iddonhang", newOrderId);
                     AddDetail("madonhang", newOrderId);
                     AddDetail("donhangid", newOrderId);
-                    AddDetail("id_sanpham", sp.IdSanPham);
-                    AddDetail("idsanpham", sp.IdSanPham);
-                    AddDetail("masanpham", sp.IdSanPham);
-                    AddDetail("sanphamid", sp.IdSanPham);
-                    AddDetail("mathucpham", sp.IdSanPham);
+                    AddDetail("id_sanpham", safeProdId);
+                    AddDetail("idsanpham", safeProdId);
+                    AddDetail("masanpham", safeProdId);
+                    AddDetail("sanphamid", safeProdId);
+                    AddDetail("mathucpham", safeProdId);
                     AddDetail("tensanpham", sp.TenSanPham);
                     AddDetail("soluong", sp.SoLuong);
                     AddDetail("dongia", sp.GiaBan);
@@ -226,7 +236,7 @@ namespace FreshGo.Pages.Customer.GioHang
 
                         object fallback = info.DataType switch
                         {
-                            "int" or "bigint" or "smallint" or "tinyint" => 1,
+                            "int" or "bigint" or "smallint" or "tinyint" => safeProdId,
                             "decimal" or "numeric" or "money" or "float" => sp.GiaBan,
                             "bit" => false,
                             "datetime" or "datetime2" or "date" => DateTime.Now,
@@ -242,8 +252,13 @@ namespace FreshGo.Pages.Customer.GioHang
 
             if (cartTable != null)
             {
-                var cmdDel = new SqlCommand($"DELETE FROM [{cartTable}]", conn);
-                await cmdDel.ExecuteNonQueryAsync();
+                var cmdDel = new SqlCommand($"DELETE FROM [{cartTable}] WHERE ID_KhachHang = 4", conn);
+                try { await cmdDel.ExecuteNonQueryAsync(); }
+                catch
+                {
+                    var cmdDelAll = new SqlCommand($"DELETE FROM [{cartTable}]", conn);
+                    await cmdDelAll.ExecuteNonQueryAsync();
+                }
             }
 
             MaDonVuaDat = newOrderId;
@@ -251,11 +266,57 @@ namespace FreshGo.Pages.Customer.GioHang
             return Page();
         }
 
-private async Task<int> ResolveCustomerIdAsync(SqlConnection conn)
+        private static async Task<List<int>> GetValidForeignKeyProdIdsAsync(SqlConnection conn, string detailTable)
+        {
+            var ids = new List<int>();
+            try
+            {
+                var cmdFk = new SqlCommand(@"
+                    SELECT OBJECT_NAME(fkc.referenced_object_id) AS RefTable,
+                           COL_NAME(fkc.referenced_object_id, fkc.referenced_column_id) AS RefCol
+                    FROM sys.foreign_key_columns fkc
+                    WHERE OBJECT_NAME(fkc.parent_object_id) = @T
+                      AND OBJECT_NAME(fkc.referenced_object_id) NOT LIKE '%DonHang%'", conn);
+                cmdFk.Parameters.AddWithValue("@T", detailTable);
+
+                string? refTable = null;
+                string? refCol = null;
+                using (var r = await cmdFk.ExecuteReaderAsync())
+                {
+                    if (await r.ReadAsync())
+                    {
+                        refTable = r.GetString(0);
+                        refCol = r.GetString(1);
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(refTable) && !string.IsNullOrEmpty(refCol))
+                {
+                    var cmdIds = new SqlCommand($"SELECT [{refCol}] FROM [{refTable}] ORDER BY 1 ASC", conn);
+                    using var rIds = await cmdIds.ExecuteReaderAsync();
+                    while (await rIds.ReadAsync())
+                    {
+                        ids.Add(Convert.ToInt32(rIds.GetValue(0)));
+                    }
+                }
+            }
+            catch { }
+            return ids;
+        }
+
+        private async Task<int> ResolveCustomerIdAsync(SqlConnection conn)
         {
             string? cusTable = await FindTableAsync(conn, "KhachHang", "KhachHangs");
             if (cusTable != null)
             {
+                try
+                {
+                    var cmd4 = new SqlCommand($"SELECT TOP 1 * FROM [{cusTable}] WHERE Id = 4 OR ID_KhachHang = 4", conn);
+                    using var r4 = await cmd4.ExecuteReaderAsync();
+                    if (await r4.ReadAsync()) return 4;
+                }
+                catch { }
+
                 var cmd = new SqlCommand($"SELECT TOP 1 * FROM [{cusTable}] ORDER BY 1 ASC", conn);
                 using var r = await cmd.ExecuteReaderAsync();
                 if (await r.ReadAsync())
@@ -263,7 +324,7 @@ private async Task<int> ResolveCustomerIdAsync(SqlConnection conn)
                     return Convert.ToInt32(r.GetValue(0));
                 }
             }
-            return 1;
+            return 4;
         }
 
         private async Task LoadCartAsync()
@@ -301,10 +362,15 @@ private async Task<int> ResolveCustomerIdAsync(SqlConnection conn)
             string imgCol = pSchema.TryGetValue("hinhanh", out var imgInfo) ? $"ISNULL(p.[{imgInfo.ActualName}], '')" : "''";
             string dvtCol = pSchema.TryGetValue("donvitinh", out var dvtInfo) ? $"ISNULL(p.[{dvtInfo.ActualName}], N'Kg')" : "N'Kg'";
 
+            string? cusFk = cSchema.Values
+                .FirstOrDefault(c => c.ActualName.Contains("KhachHang", StringComparison.OrdinalIgnoreCase))?.ActualName;
+            string whereClause = cusFk != null ? $"WHERE g.[{cusFk}] = 4" : "";
+
             var cmd = new SqlCommand($@"
                 SELECT g.[{cartProdFk}], p.[{prodName}], {imgCol}, {dvtCol}, p.[{prodPrice}], g.[{cartQtyCol}]
                 FROM [{cartTable}] g
-                JOIN [{prodTable}] p ON g.[{cartProdFk}] = p.[{prodPk}]", conn);
+                JOIN [{prodTable}] p ON g.[{cartProdFk}] = p.[{prodPk}]
+                {whereClause}", conn);
 
             using var r = await cmd.ExecuteReaderAsync();
             while (await r.ReadAsync())

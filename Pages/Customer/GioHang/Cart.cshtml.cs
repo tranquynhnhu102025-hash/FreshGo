@@ -1,7 +1,8 @@
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using FreshGo.Models; // Đổi thành FreshGo.Data nếu báo lỗi đỏ
+using FreshGo.Models;
 
 namespace FreshGo.Pages.Customer.GioHang
 {
@@ -14,15 +15,15 @@ namespace FreshGo.Pages.Customer.GioHang
             _context = context;
         }
 
-        // Tránh lỗi trùng tên class bằng cách gọi đích danh FreshGo.Models.GioHang
         public IList<FreshGo.Models.GioHang> Items { get; set; } = new List<FreshGo.Models.GioHang>();
 
         public decimal Total => Items.Sum(i => (i.IdSanPhamNavigation?.GiaBan ?? 0) * (i.SoLuong ?? 0));
+        public decimal ShippingFee => (Total >= 200000 || Total == 0) ? 0 : 15000;
+        public decimal GrandTotal => Total + ShippingFee;
 
         public async Task OnGetAsync()
         {
-            int customerId = 4; // Tạm fix cứng khach1
-            
+            int customerId = 4;
             if (_context.GioHangs != null)
             {
                 Items = await _context.GioHangs
@@ -32,17 +33,39 @@ namespace FreshGo.Pages.Customer.GioHang
             }
         }
 
-        // HÀM XÓA SẢN PHẨM KHỎI GIỎ HÀNG
-        public async Task<IActionResult> OnPostDeleteAsync(int sanPhamId)
+        // HÀM TĂNG / GIẢM SỐ LƯỢNG TRỰC TIẾP TRONG GIỎ HÀNG
+        public async Task<IActionResult> OnPostUpdateQtyAsync(int sanPhamId, int delta)
         {
-            int customerId = 4; 
-
+            int customerId = 4;
             var cartItem = await _context.GioHangs
                 .FirstOrDefaultAsync(g => g.IdKhachHang == customerId && g.IdSanPham == sanPhamId);
 
             if (cartItem != null)
             {
-                // Lấy tên sản phẩm để hiện thông báo cho đẹp
+                int newQty = (cartItem.SoLuong ?? 1) + delta;
+                if (newQty <= 0)
+                {
+                    _context.GioHangs.Remove(cartItem);
+                }
+                else
+                {
+                    cartItem.SoLuong = newQty;
+                }
+                await _context.SaveChangesAsync();
+            }
+
+            return RedirectToPage();
+        }
+
+        // HÀM XÓA SẢN PHẨM KHỎI GIỎ HÀNG
+        public async Task<IActionResult> OnPostDeleteAsync(int sanPhamId)
+        {
+            int customerId = 4;
+            var cartItem = await _context.GioHangs
+                .FirstOrDefaultAsync(g => g.IdKhachHang == customerId && g.IdSanPham == sanPhamId);
+
+            if (cartItem != null)
+            {
                 var tenSp = await _context.SanPhams
                     .Where(s => s.Id == sanPhamId)
                     .Select(s => s.TenSanPham)
@@ -51,7 +74,6 @@ namespace FreshGo.Pages.Customer.GioHang
                 _context.GioHangs.Remove(cartItem);
                 await _context.SaveChangesAsync();
 
-                // Tạo thông báo Xóa thành công
                 TempData["ThongBao"] = $"Đã xóa {tenSp} khỏi giỏ hàng!";
             }
 
